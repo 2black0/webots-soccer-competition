@@ -33,6 +33,8 @@ class RCJSoccerSupervisor(Supervisor):
         self.robot_reset_physics = {}
         for robot in ROBOT_NAMES:
             robot_node = self.getFromDef(robot)
+            if robot_node is None:
+                continue
             self.robot_nodes[robot] = robot_node
 
             field = robot_node.getField("translation")
@@ -49,6 +51,8 @@ class RCJSoccerSupervisor(Supervisor):
         # HACK(Richo): Workaround for the following issue
         # https://github.com/RoboCupJuniorTC/rcj-soccersim/issues/130
         for robot in ROBOT_NAMES:
+            if robot not in self.robot_nodes:
+                continue
             reset_physics_counter = self.robot_reset_physics[robot]
             if reset_physics_counter > 0:
                 self.robot_nodes[robot].resetPhysics()
@@ -59,6 +63,8 @@ class RCJSoccerSupervisor(Supervisor):
         self.ball_translation = self.ball_translation_field.getSFVec3f()
 
         for robot in ROBOT_NAMES:
+            if robot not in self.robot_nodes:
+                continue
             t = self.robot_translation_fields[robot].getSFVec3f()
             self.robot_translation[robot] = t
 

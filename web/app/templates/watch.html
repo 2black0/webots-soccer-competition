@@ -1,0 +1,370 @@
+{% extends "base.html" %}
+
+{% block title %}Live Broadcast - {{ match.code }}{% endblock %}
+
+{% block extra_css %}
+.broadcast-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+}
+@media(min-width: 992px) {
+    .broadcast-layout {
+        grid-template-columns: 3fr 1.5fr;
+    }
+}
+.stream-container {
+    position: relative;
+    width: 100%;
+    padding-bottom: 56.25%; /* 16:9 Aspect Ratio */
+    background: #000;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    overflow: hidden;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+}
+.stream-container iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+.stream-placeholder {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: var(--text-muted);
+    font-size: 1.1rem;
+    background: linear-gradient(135deg, #09090e 0%, #15152a 100%);
+    text-align: center;
+    padding: 2rem;
+}
+.stream-placeholder h3 {
+    color: var(--text-main);
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+}
+/* Live Scoreboard Board */
+.scoreboard-board {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    background: linear-gradient(180deg, #16162a 0%, #0d0d18 100%);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+    text-align: center;
+}
+.score-team {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.score-team-name {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    letter-spacing: 0.5px;
+}
+.score-number {
+    font-size: 4rem;
+    font-weight: 800;
+    line-height: 1;
+    font-family: monospace;
+    text-shadow: 0 0 20px currentColor;
+}
+.score-blue-num {
+    color: var(--accent-blue);
+}
+.score-yellow-num {
+    color: var(--accent-yellow);
+}
+.score-divider {
+    font-size: 2rem;
+    color: var(--text-muted);
+    font-weight: 300;
+    padding: 0 1rem;
+}
+.timer-container {
+    background: #05050a;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 0.5rem 1rem;
+    font-family: monospace;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-main);
+    letter-spacing: 1px;
+}
+/* Events Timeline */
+.events-panel {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    max-height: 500px;
+}
+.events-list {
+    flex: 1;
+    overflow-y: auto;
+    margin-top: 1rem;
+    padding-right: 0.5rem;
+}
+.event-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    font-size: 0.9rem;
+    animation: slideIn 0.3s ease-out;
+}
+.event-time {
+    font-family: monospace;
+    color: var(--text-muted);
+    font-weight: 500;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+.event-content {
+    flex: 1;
+}
+.event-icon {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-top: 0.4rem;
+    background-color: var(--text-muted);
+}
+.event-goal-blue {
+    background-color: var(--accent-blue);
+    box-shadow: 0 0 8px var(--accent-blue);
+}
+.event-goal-yellow {
+    background-color: var(--accent-yellow);
+    box-shadow: 0 0 8px var(--accent-yellow);
+}
+.event-start {
+    background-color: var(--accent-green);
+    box-shadow: 0 0 8px var(--accent-green);
+}
+.event-finish {
+    background-color: var(--accent-red);
+    box-shadow: 0 0 8px var(--accent-red);
+}
+@keyframes slideIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+    <div>
+        <a href="/" style="color: var(--accent-blue); text-decoration: none; font-weight: 500;">&larr; Back to Dashboard</a>
+        <h1 style="font-weight: 700; margin-top: 0.5rem; display: flex; align-items: center; gap: 0.75rem;">
+            Match: {{ match.code }} 
+            <span id="status-badge" class="badge badge-gray">Loading</span>
+        </h1>
+    </div>
+    <div class="timer-container" id="match-timer">
+        00:00
+    </div>
+</div>
+
+<!-- Scoreboard Panel -->
+<div class="scoreboard-board">
+    <div class="score-team">
+        <span class="badge badge-blue" style="margin-bottom: 0.5rem;">Blue Team</span>
+        <div class="score-team-name">{{ match.blue_name }}</div>
+        <div class="score-number score-blue-num" id="score-blue">0</div>
+    </div>
+    
+    <div class="score-divider">VS</div>
+    
+    <div class="score-team">
+        <span class="badge badge-yellow" style="margin-bottom: 0.5rem;">Yellow Team</span>
+        <div class="score-team-name">{{ match.yellow_name }}</div>
+        <div class="score-number score-yellow-num" id="score-yellow">0</div>
+    </div>
+</div>
+
+<div class="broadcast-layout">
+    <div>
+        <!-- Live Stream Panel -->
+        <div class="stream-container">
+            {% if match.stream_url %}
+                <iframe src="{{ match.stream_url }}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+            {% else %}
+                <div class="stream-placeholder">
+                    <h3>Broadcast Stream Offline</h3>
+                    <p style="max-width: 450px;">
+                        The judge has not configured a video broadcast stream URL for this match yet. 
+                        Live scoreboard data and event log are updating below in real time.
+                    </p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div>
+        <!-- Match Events Timeline -->
+        <div class="events-panel">
+            <h3 style="font-weight: 600; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center;">
+                Game Events
+                <span id="log-count" class="badge badge-gray" style="font-size: 0.75rem;">0 events</span>
+            </h3>
+            
+            <div class="events-list" id="events-list">
+                <div class="event-item" id="events-empty">
+                    <p style="color: var(--text-muted); text-align: center; width: 100%;">No events logged yet. Match has not started.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const matchCode = "{{ match.code }}";
+    const scoreBlueEl = document.getElementById("score-blue");
+    const scoreYellowEl = document.getElementById("score-yellow");
+    const timerEl = document.getElementById("match-timer");
+    const statusBadgeEl = document.getElementById("status-badge");
+    const eventsListEl = document.getElementById("events-list");
+    const eventsEmptyEl = document.getElementById("events-empty");
+    const logCountEl = document.getElementById("log-count");
+    
+    let loggedEvents = new Set();
+    
+    function formatTime(seconds) {
+        if (seconds < 0) seconds = 0;
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+    
+    function addEventLog(time, type, payload) {
+        const key = `${time}-${type}`;
+        if (loggedEvents.has(key)) return;
+        loggedEvents.add(key);
+        
+        if (eventsEmptyEl) {
+            eventsEmptyEl.remove();
+        }
+        
+        const item = document.createElement("div");
+        item.className = "event-item";
+        
+        const icon = document.createElement("div");
+        icon.className = "event-icon";
+        
+        let message = `Event ${type} triggered.`;
+        
+        if (type === "MATCH_START") {
+            icon.classList.add("event-start");
+            message = "Match simulation started!";
+        } else if (type === "MATCH_FINISH") {
+            icon.classList.add("event-finish");
+            message = "Match simulation completed.";
+        } else if (type === "GOAL") {
+            const team = payload && payload.team ? payload.team : "Unknown";
+            if (team.toUpperCase() === "BLUE") {
+                icon.classList.add("event-goal-blue");
+                message = `GOAL Blue! Goal scored by Blue team.`;
+            } else {
+                icon.classList.add("event-goal-yellow");
+                message = `GOAL Yellow! Goal scored by Yellow team.`;
+            }
+        } else if (type === "KICKOFF") {
+            message = `Kickoff.`;
+        } else if (type === "LACK_OF_PROGRESS") {
+            message = `Referee: Lack of progress detected.`;
+        } else if (type === "INSIDE_PENALTY_FOR_TOO_LONG") {
+            message = `Referee: Robot inside penalty area for too long.`;
+        }
+        
+        item.innerHTML = `
+            <span class="event-time">${formatTime(time)}</span>
+            <div class="event-content">
+                <strong style="color: var(--text-main)">${message}</strong>
+            </div>
+        `;
+        item.prepend(icon);
+        
+        eventsListEl.prepend(item);
+        logCountEl.innerText = `${loggedEvents.size} events`;
+    }
+    
+    function updateScoreboard() {
+        fetch(`/watch/${matchCode}/live_state`)
+            .then(res => res.json())
+            .then(data => {
+                // Update scores
+                scoreBlueEl.innerText = data.blue_score;
+                scoreYellowEl.innerText = data.yellow_score;
+                
+                // Update timer
+                const totalDuration = 180;
+                let elapsed = data.elapsed_seconds || 0;
+                if (data.status === "RUNNING") {
+                    timerEl.innerText = formatTime(elapsed);
+                } else if (data.status === "FINISHED") {
+                    timerEl.innerText = "03:00";
+                } else {
+                    timerEl.innerText = "00:00";
+                }
+                
+                // Update Badge status
+                statusBadgeEl.className = "badge";
+                if (data.status === "RUNNING") {
+                    statusBadgeEl.classList.add("badge-green", "pulse");
+                    statusBadgeEl.innerText = "Live";
+                } else if (data.status === "FINISHED") {
+                    statusBadgeEl.classList.add("badge-green");
+                    statusBadgeEl.innerText = "Finished";
+                } else if (data.status === "WAITING_READY") {
+                    statusBadgeEl.classList.add("badge-yellow");
+                    statusBadgeEl.innerText = "Waiting Ready";
+                } else {
+                    statusBadgeEl.classList.add("badge-gray");
+                    statusBadgeEl.innerText = data.status || "Waiting";
+                }
+                
+                // Add event to timeline if present
+                if (data.last_event && data.last_event !== "NONE" && data.last_event !== "TICK") {
+                    addEventLog(data.elapsed_seconds, data.last_event, data.payload || null);
+                }
+                
+                // Add default start/finish logs if status changes
+                if (data.status === "FINISHED") {
+                    addEventLog(totalDuration, "MATCH_FINISH", null);
+                } else if (data.status === "RUNNING" && loggedEvents.size === 0) {
+                    addEventLog(0, "MATCH_START", null);
+                }
+            })
+            .catch(err => console.error("Error fetching live state:", err));
+    }
+    
+    // Poll state every 1 second
+    setInterval(updateScoreboard, 1000);
+    updateScoreboard(); // Initial call
+</script>
+{% endblock %}

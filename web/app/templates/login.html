@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Login - RCJ Soccer Sim{% endblock %}
+
+{% block extra_css %}
+.login-container {
+    max-width: 450px;
+    margin: 4rem auto;
+}
+.form-group {
+    margin-bottom: 1.5rem;
+}
+.form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+.form-control {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 1rem;
+    transition: var(--transition);
+}
+.form-control:focus {
+    outline: none;
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 3px rgba(42, 139, 246, 0.2);
+}
+.credentials-box {
+    margin-top: 2rem;
+    background: rgba(42, 139, 246, 0.05);
+    border: 1px dashed var(--accent-blue);
+    border-radius: 10px;
+    padding: 1rem;
+}
+.credentials-box h4 {
+    margin-bottom: 0.5rem;
+    color: var(--accent-blue);
+    font-weight: 600;
+}
+.credentials-box p {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
+.credentials-box code {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 0.1rem 0.3rem;
+    border-radius: 4px;
+    color: var(--text-main);
+}
+{% endblock %}
+
+{% block content %}
+<div class="login-container">
+    <div class="card">
+        <h2 style="margin-bottom: 1.5rem; font-weight: 700; text-align: center;">Welcome Back</h2>
+        
+        {% if error %}
+            <div class="alert alert-danger">
+                {{ error }}
+            </div>
+        {% endif %}
+        
+        <form action="/login" method="POST">
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" name="email" class="form-control" placeholder="enter your email" required autocomplete="email">
+            </div>
+            
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required autocomplete="current-password">
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem; padding: 0.8rem;">
+                Sign In
+            </button>
+        </form>
+    </div>
+    
+    <div class="credentials-box">
+        <h4>Demo Accounts:</h4>
+        <p><strong>Judge:</strong> <code>judge@lomba.com</code> / <code>judge123</code></p>
+        <p style="margin-top: 0.5rem;"><strong>Team Alpha (Blue):</strong> <code>alpha@lomba.com</code> / <code>alpha123</code></p>
+        <p style="margin-top: 0.25rem;"><strong>Team Beta (Yellow):</strong> <code>beta@lomba.com</code> / <code>beta123</code></p>
+    </div>
+</div>
+{% endblock %}

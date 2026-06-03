@@ -6,3 +6,25 @@ reflog/
 docs/docs/site/
 x11docker/
 Makefile
+.claude/
+.venv/
+venv/
+ENV/
+
+# Python cache
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+
+# Webots local project files
+worlds/*.wbproj
+worlds/.*.wbproj
+worlds/*.pish
+
+# Competition local data and uploads
+web/data/*.db
+web/runtime/*.json
+web/uploads/
+web/results/
+web/backups/

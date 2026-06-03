@@ -14,8 +14,12 @@ FIELD_Y_LOWER_LIMIT = -0.755
 FIELD_X_UPPER_LIMIT = 0.655
 FIELD_X_LOWER_LIMIT = -0.655
 
+import os
+
 TIME_STEP = 32
 ROBOT_NAMES = ["B1", "B2", "B3", "Y1", "Y2", "Y3"]
+if os.environ.get("RCJ_SIM_1V1") == "true":
+    ROBOT_NAMES = ["B1", "Y1"]
 N_ROBOTS = len(ROBOT_NAMES)
 
 BALL_DEPTH = 0

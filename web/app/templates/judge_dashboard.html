@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}Judge Dashboard - RCJ Soccer Sim{% endblock %}
+
+{% block extra_css %}
+.dashboard-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+}
+.match-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 1rem;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    border-radius: 8px;
+    overflow: hidden;
+}
+.match-table th, .match-table td {
+    padding: 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border-color);
+}
+.match-table th {
+    background-color: var(--bg-secondary);
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+}
+.match-table tr:last-child td {
+    border-bottom: none;
+}
+.match-table tbody tr {
+    background-color: var(--bg-card);
+    transition: var(--transition);
+}
+.match-table tbody tr:hover {
+    background-color: rgba(255, 255, 255, 0.02);
+}
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-title">
+    <div>
+        <h1 style="font-weight: 700;">Judge Dashboard</h1>
+        <p style="color: var(--text-muted)">Manage matches, verify ready states, and trigger simulator runners.</p>
+    </div>
+</div>
+
+<div class="card" style="padding: 1.5rem;">
+    <h2 style="font-weight: 600; margin-bottom: 1rem;">All Scheduled Matches</h2>
+    
+    {% if not matches %}
+        <p style="color: var(--text-muted); text-align: center; padding: 2rem;">No matches scheduled in the system.</p>
+    {% else %}
+        <div style="overflow-x: auto;">
+            <table class="match-table">
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Blue Team</th>
+                        <th>Yellow Team</th>
+                        <th>Match Status</th>
+                        <th>Winner / Score</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in matches %}
+                        <tr>
+                            <td style="font-family: monospace; font-weight: 600; font-size: 1.05rem;">
+                                {{ m.code }}
+                            </td>
+                            <td>
+                                <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                                    <strong>{{ m.blue_name }}</strong>
+                                    <div>
+                                        {% if m.blue_ready %}
+                                            <span class="badge badge-green" style="font-size: 0.7rem; padding: 0.1rem 0.4rem;">READY</span>
+                                        {% else %}
+                                            <span class="badge badge-yellow" style="font-size: 0.7rem; padding: 0.1rem 0.4rem;">NOT READY</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                                    <strong>{{ m.yellow_name }}</strong>
+                                    <div>
+                                        {% if m.yellow_ready %}
+                                            <span class="badge badge-green" style="font-size: 0.7rem; padding: 0.1rem 0.4rem;">READY</span>
+                                        {% else %}
+                                            <span class="badge badge-yellow" style="font-size: 0.7rem; padding: 0.1rem 0.4rem;">NOT READY</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                {% if m.status == 'CREATED' %}
+                                    <span class="badge badge-gray">Created</span>
+                                {% elif m.status == 'WAITING_UPLOAD' %}
+                                    <span class="badge badge-red">Waiting Upload</span>
+                                {% elif m.status == 'WAITING_READY' %}
+                                    <span class="badge badge-yellow">Waiting Ready</span>
+                                {% elif m.status == 'READY_FOR_JUDGE' %}
+                                    <span class="badge badge-blue">Ready for Judge</span>
+                                {% elif m.status == 'RUNNING' %}
+                                    <span class="badge badge-green pulse">Running</span>
+                                {% elif m.status == 'FINISHED' %}
+                                    <span class="badge badge-green">Finished</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if m.status == 'FINISHED' %}
+                                    <strong style="color: var(--accent-green)">{{ m.blue_score }} - {{ m.yellow_score }}</strong>
+                                {% else %}
+                                    <span style="color: var(--text-muted)">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div style="display: flex; gap: 0.5rem;">
+                                    <a href="/judge/matches/{{ m.code }}" class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">
+                                        View details
+                                    </a>
+                                    {% if m.status == 'READY_FOR_JUDGE' %}
+                                        <form action="/judge/matches/{{ m.code }}/start" method="POST" style="margin: 0;">
+                                            <button type="submit" class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">
+                                                Start Match
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                    {% if m.status == 'RUNNING' or m.status == 'FINISHED' %}
+                                        <a href="/watch/{{ m.code }}" class="btn btn-yellow" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">
+                                            Watch/Score
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

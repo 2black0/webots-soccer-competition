@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+
+{% block title %}Match Details - {{ match.code }}{% endblock %}
+
+{% block extra_css %}
+.match-container {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+}
+@media(min-width: 992px) {
+    .match-container {
+        grid-template-columns: 2fr 1fr;
+    }
+}
+.validation-card {
+    background-color: #121221;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 1rem;
+    margin-top: 1rem;
+    font-family: monospace;
+    font-size: 0.9rem;
+    white-space: pre-wrap;
+}
+.team-ready-box {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+    background-color: rgba(255,255,255,0.02);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    margin-bottom: 1rem;
+}
+{% endblock %}
+
+{% block content %}
+{% if request.query_params.get('error') %}
+    <div class="alert alert-danger">
+        <strong>Error:</strong> {{ request.query_params.get('error') }}
+    </div>
+{% endif %}
+{% if request.query_params.get('success') %}
+    <div class="alert alert-success">
+        <strong>Success:</strong> {{ request.query_params.get('success') }}
+    </div>
+{% endif %}
+
+<div style="margin-bottom: 2rem;">
+    <a href="/participant/dashboard" style="color: var(--accent-blue); text-decoration: none; font-weight: 500;">&larr; Back to Dashboard</a>
+    <h1 style="font-weight: 700; margin-top: 0.5rem;">Match Details: {{ match.code }}</h1>
+</div>
+
+<div class="match-container">
+    <div>
+        <!-- Match Status Card -->
+        <div class="card">
+            <h3 style="font-weight: 600; margin-bottom: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 0.5rem;">
+                Match Teams & Ready Status
+            </h3>
+            
+            <div class="team-ready-box" style="border-left: 4px solid var(--accent-blue);">
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <span class="badge badge-blue">Blue</span>
+                    <strong>{{ match.blue_name }}</strong>
+                    {% if color == 'blue' %}<span style="color: var(--text-muted); font-size: 0.9rem;">(You)</span>{% endif %}
+                </div>
+                <div>
+                    {% if color == 'blue' %}
+                        {% if is_ready %}
+                            <span class="badge badge-green">Ready</span>
+                        {% else %}
+                            <span class="badge badge-yellow">Not Ready</span>
+                        {% endif %}
+                    {% else %}
+                        {% if opp_is_ready %}
+                            <span class="badge badge-green">Ready</span>
+                        {% else %}
+                            <span class="badge badge-yellow">Not Ready</span>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="team-ready-box" style="border-left: 4px solid var(--accent-yellow);">
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <span class="badge badge-yellow">Yellow</span>
+                    <strong>{{ match.yellow_name }}</strong>
+                    {% if color == 'yellow' %}<span style="color: var(--text-muted); font-size: 0.9rem;">(You)</span>{% endif %}
+                </div>
+                <div>
+                    {% if color == 'yellow' %}
+                        {% if is_ready %}
+                            <span class="badge badge-green">Ready</span>
+                        {% else %}
+                            <span class="badge badge-yellow">Not Ready</span>
+                        {% endif %}
+                    {% else %}
+                        {% if opp_is_ready %}
+                            <span class="badge badge-green">Ready</span>
+                        {% else %}
+                            <span class="badge badge-yellow">Not Ready</span>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+
+            <div style="margin-top: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <span>Match Status:</span>
+                    <strong style="text-transform: uppercase;">
+                        {% if match.status == 'CREATED' %}
+                            <span style="color: var(--text-muted)">Created</span>
+                        {% elif match.status == 'WAITING_READY' %}
+                            <span style="color: var(--accent-yellow)">Waiting Ready</span>
+                        {% elif match.status == 'READY_FOR_JUDGE' %}
+                            <span style="color: var(--accent-blue)">Ready for Judge</span>
+                        {% elif match.status == 'RUNNING' %}
+                            <span style="color: var(--accent-green)" class="pulse">Running Simulation</span>
+                        {% elif match.status == 'FINISHED' %}
+                            <span style="color: var(--accent-green)">Finished</span>
+                        {% endif %}
+                    </strong>
+                </div>
+                {% if match.status == 'RUNNING' or match.status == 'FINISHED' %}
+                    <a href="/watch/{{ match.code }}" class="btn btn-primary">
+                        Watch/View Scoreboard
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Upload File Card -->
+        <div class="card">
+            <h3 style="font-weight: 600; margin-bottom: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 0.5rem;">
+                Upload Controller Script (robot1.py)
+            </h3>
+            
+            {% if match.status in ['RUNNING', 'FINISHED'] %}
+                <div class="alert alert-danger" style="margin-bottom: 0;">
+                    File uploading is locked because the match has already started or finished.
+                </div>
+            {% elif is_ready %}
+                <div class="alert alert-yellow" style="background-color: rgba(255, 185, 0, 0.1); border: 1px solid var(--accent-yellow); color: #fbbf24;">
+                    File uploading is locked while you are in <strong>Ready</strong> state. Set Unready to upload a new script.
+                </div>
+            {% else %}
+                <form action="/participant/matches/{{ match.code }}/upload" method="POST" enctype="multipart/form-data">
+                    <div style="margin-bottom: 1rem;">
+                        <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 0.75rem;">
+                            Your controller script must be a valid Python file named <code>robot1.py</code>. 
+                            Max size: 1MB. Security scan blocks imports of libraries like <code>os, sys, subprocess, shutil, socket, requests, urllib</code>.
+                        </p>
+                        <div style="margin-bottom: 1.5rem;">
+                            <a href="/static/robot1.py" download="robot1.py" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.4rem 0.8rem; display: inline-flex; align-items: center; gap: 0.25rem;">
+                                📥 Download Example robot1.py
+                            </a>
+                        </div>
+                        <input type="file" name="file" accept=".py" required style="display: block; margin-top: 0.5rem; background: var(--bg-primary); border: 1px solid var(--border-color); width: 100%; padding: 0.8rem; border-radius: 8px; color: var(--text-main);">
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        Upload & Validate
+                    </button>
+                </form>
+            {% endif %}
+
+            {% if submission %}
+                <div style="margin-top: 2rem; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 1.5rem;">
+                    <h4 style="font-weight: 600; margin-bottom: 0.5rem;">Current Upload Info:</h4>
+                    <p>File Name: <strong>{{ submission.original_filename }}</strong></p>
+                    <p>Uploaded At: <span style="color: var(--text-muted); font-size: 0.9rem;">{{ submission.uploaded_at }}</span></p>
+                    <p>Validation Status: 
+                        {% if submission.status == 'VALID' %}
+                            <span class="badge badge-green">{{ submission.status }}</span>
+                        {% else %}
+                            <span class="badge badge-red">{{ submission.status }}</span>
+                        {% endif %}
+                    </p>
+                    
+                    <div class="validation-card">
+                        {{ submission.validation_message }}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div>
+        <!-- Match Settings / Ready Control -->
+        <div class="card" style="position: sticky; top: 100px;">
+            <h3 style="font-weight: 600; margin-bottom: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 0.5rem;">
+                State Control
+            </h3>
+            
+            {% if match.status in ['RUNNING', 'FINISHED'] %}
+                <p style="color: var(--text-muted); text-align: center; padding: 1.5rem 0;">
+                    Match state is locked.
+                </p>
+            {% else %}
+                {% if not submission or submission.status != 'VALID' %}
+                    <p style="color: var(--accent-red); margin-bottom: 1rem; text-align: center;">
+                        You must upload a valid script to activate Ready state.
+                    </p>
+                {% endif %}
+                
+                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                    <form action="/participant/matches/{{ match.code }}/ready" method="POST">
+                        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.8rem;" {% if is_ready or not submission or submission.status != 'VALID' %}disabled{% endif %}>
+                            Set READY
+                        </button>
+                    </form>
+                    
+                    <form action="/participant/matches/{{ match.code }}/unready" method="POST">
+                        <button type="submit" class="btn btn-secondary" style="width: 100%; padding: 0.8rem;" {% if not is_ready %}disabled{% endif %}>
+                            Set UNREADY
+                        </button>
+                    </form>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

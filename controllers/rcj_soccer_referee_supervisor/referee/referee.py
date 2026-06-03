@@ -192,7 +192,8 @@ class RCJSoccerReferee:
 
         # reset the robot positions
         for robot in ROBOT_NAMES:
-            self.reset_robot_position(robot)
+            if robot in self.sv.robot_nodes:
+                self.reset_robot_position(robot)
 
     def reset_team_for_kickoff(self, team: str) -> str:
         """
@@ -205,8 +206,8 @@ class RCJSoccerReferee:
         Returns:
             str: Name of the robot that is kicking off.
         """
-        # Always kickoff with the third robot
-        robot = f"{team}3"
+        # Always kickoff with the third robot, or first robot in 1v1 mode
+        robot = f"{team}1" if f"{team}3" not in self.sv.robot_nodes else f"{team}3"
 
         self.sv.set_robot_position(robot, KICKOFF_TRANSLATION[team])
         self.sv.set_robot_rotation(robot, ROBOT_INITIAL_ROTATION[robot])
@@ -219,6 +220,8 @@ class RCJSoccerReferee:
         penalty area for longer period of time
         """
         for robot in ROBOT_NAMES:
+            if robot not in self.sv.robot_nodes:
+                continue
             pos = self.sv.get_robot_translation(robot)
             self.penalty_area_check[robot].track(pos, self.time)
 
@@ -247,6 +250,8 @@ class RCJSoccerReferee:
         Progress".
         """
         for robot in ROBOT_NAMES:
+            if robot not in self.sv.robot_nodes:
+                continue
             pos = self.sv.get_robot_translation(robot)
             self.progress_check[robot].track(pos)
 

@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - RCJ Soccer Sim{% endblock %}
+
+{% block extra_css %}
+.dashboard-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+}
+.match-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+}
+@media(min-width: 768px) {
+    .match-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+.match-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: var(--transition);
+}
+.match-card:hover {
+    transform: translateY(-2px);
+}
+.match-card.blue-color {
+    border-left: 5px solid var(--accent-blue);
+}
+.match-card.yellow-color {
+    border-left: 5px solid var(--accent-yellow);
+}
+.match-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    padding-bottom: 0.75rem;
+}
+.match-teams {
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+.team-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.vs {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    margin: 0.25rem 0;
+}
+.match-stats {
+    font-size: 0.9rem;
+    margin-bottom: 1.5rem;
+    color: var(--text-muted);
+}
+.stat-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+}
+.stat-row span {
+    font-weight: 500;
+}
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-title">
+    <div>
+        <h1 style="font-weight: 700;">Welcome, {{ user.name }}</h1>
+        <p style="color: var(--text-muted)">Team: <strong style="color: var(--text-main)">{{ user.team_name }}</strong></p>
+    </div>
+</div>
+
+<h2 style="font-weight: 600; margin-bottom: 1rem;">Your Matches</h2>
+
+{% if not matches %}
+    <div class="card" style="text-align: center; padding: 3rem;">
+        <p style="color: var(--text-muted)">No matches scheduled for your team yet.</p>
+    </div>
+{% else %}
+    <div class="match-grid">
+        {% for m in matches %}
+            <div class="match-card {{ m.your_color }}-color">
+                <div>
+                    <div class="match-header">
+                        <span style="font-weight: 600; font-family: monospace;">{{ m.code }}</span>
+                        <div>
+                            {% if m.status == 'CREATED' %}
+                                <span class="badge badge-gray">Created</span>
+                            {% elif m.status == 'WAITING_UPLOAD' %}
+                                <span class="badge badge-red">Waiting Upload</span>
+                            {% elif m.status == 'WAITING_READY' %}
+                                <span class="badge badge-yellow">Waiting Ready</span>
+                            {% elif m.status == 'READY_FOR_JUDGE' %}
+                                <span class="badge badge-blue">Ready for Judge</span>
+                            {% elif m.status == 'RUNNING' %}
+                                <span class="badge badge-green pulse">Running</span>
+                            {% elif m.status == 'FINISHED' %}
+                                <span class="badge badge-green">Finished</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="match-teams">
+                        <div class="team-item">
+                            <span class="badge badge-blue">Blue</span>
+                            <span style="color: {% if m.your_color == 'blue' %}var(--text-main){% else %}var(--text-muted){% endif %}">
+                                {{ m.blue_name }} {% if m.your_color == 'blue' %}(You){% endif %}
+                            </span>
+                        </div>
+                        <div class="vs">vs</div>
+                        <div class="team-item">
+                            <span class="badge badge-yellow">Yellow</span>
+                            <span style="color: {% if m.your_color == 'yellow' %}var(--text-main){% else %}var(--text-muted){% endif %}">
+                                {{ m.yellow_name }} {% if m.your_color == 'yellow' %}(You){% endif %}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div class="match-stats">
+                        <div class="stat-row">
+                            <span>Your Color:</span>
+                            <span style="color: {% if m.your_color == 'blue' %}var(--accent-blue){% else %}var(--accent-yellow){% endif %}; text-transform: uppercase;">{{ m.your_color }}</span>
+                        </div>
+                        <div class="stat-row">
+                            <span>Upload:</span>
+                            <span>
+                                {% if m.has_uploaded %}
+                                    <span style="color: var(--accent-green)">{{ m.upload_status }}</span>
+                                {% else %}
+                                    <span style="color: var(--accent-red)">None</span>
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="stat-row">
+                            <span>Your Ready State:</span>
+                            <span>
+                                {% if m.is_ready %}
+                                    <span style="color: var(--accent-green)">READY</span>
+                                {% else %}
+                                    <span style="color: var(--accent-yellow)">NOT READY</span>
+                                {% endif %}
+                            </span>
+                        </div>
+                        {% if m.status == 'FINISHED' %}
+                            <div class="stat-row" style="margin-top: 0.5rem; border-top: 1px dashed rgba(255,255,255,0.05); padding-top: 0.5rem;">
+                                <span>Final Score:</span>
+                                <strong style="color: var(--text-main)">{{ m.blue_score }} - {{ m.yellow_score }}</strong>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+                    <a href="/participant/matches/{% if m.code %}{{ m.code }}{% else %}{{ m.id }}{% endif %}" class="btn btn-secondary" style="flex: 1;">
+                        Manage Submission
+                    </a>
+                    {% if m.status == 'RUNNING' or m.status == 'FINISHED' %}
+                        <a href="/watch/{{ m.code }}" class="btn btn-primary" style="flex: 1;">
+                            {% if m.status == 'RUNNING' %}Watch Live{% else %}View Result{% endif %}
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+{% endblock %}

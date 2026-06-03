@@ -1,5 +1,6 @@
 import logging
 import os
+import json
 from datetime import datetime
 from math import ceil
 from pathlib import Path, PosixPath
@@ -60,6 +61,22 @@ REC_FORMATS_RAW = os.environ.get("RCJ_SIM_REC_FORMATS", "").split(",")
 REC_FORMATS = [f for f in REC_FORMATS_RAW if f]
 MATCH_TIME = int(os.environ.get("RCJ_SIM_MATCH_TIME", DEFAULT_MATCH_TIME))
 
+# Override values from current_match.json if it exists
+current_match_path = Path(__file__).resolve().parents[2] / "web" / "runtime" / "current_match.json"
+if current_match_path.exists():
+    try:
+        with open(current_match_path, "r") as f:
+            match_data = json.load(f)
+        TEAM_BLUE = match_data.get("blue", {}).get("team_name", TEAM_BLUE)
+        TEAM_BLUE_ID = match_data.get("blue", {}).get("team_name", TEAM_BLUE_ID)
+        TEAM_YELLOW = match_data.get("yellow", {}).get("team_name", TEAM_YELLOW)
+        TEAM_YELLOW_ID = match_data.get("yellow", {}).get("team_name", TEAM_YELLOW_ID)
+        MATCH_ID = match_data.get("match_id", MATCH_ID)
+        MATCH_TIME = int(match_data.get("duration_seconds", MATCH_TIME))
+        print(f"[Supervisor] Overrode config: {TEAM_BLUE} vs {TEAM_YELLOW}, MATCH_ID={MATCH_ID}, duration={MATCH_TIME}")
+    except Exception as e:
+        print(f"[Supervisor] Error overriding from current_match.json: {e}")
+
 automatic_mode = True if "RCJ_SIM_AUTO_MODE" in os.environ.keys() else False
 
 REFLOG_OUTPUT_PATH = os.environ.get("RCJ_SIM_OUTPUT_PATH", "reflog")
@@ -109,21 +126,30 @@ for rec_format in REC_FORMATS:
     )
 
 if automatic_mode:
-    supervisor.simulationSetMode(supervisor.SIMULATION_MODE_FAST)
     for recorder in recorders:
         recorder.start_recording()
 
 referee.add_event_subscriber(JSONLoggerHandler(reflog_path))
 referee.add_event_subscriber(DrawMessageHandler())
 
+# Register Competition Bridge
+from competition_bridge import CompetitionBridgeHandler, update_live_state_tick
+comp_bridge = CompetitionBridgeHandler()
+referee.add_event_subscriber(comp_bridge)
+
 referee.kickoff()
 
 # The "event" loop for the referee
+step_counter = 0
 while supervisor.step(TIME_STEP) != -1:
     # If the tick does not return True, the match has ended and the event loop
     # can stop
     if not referee.tick():
         break
+
+    step_counter += 1
+    if step_counter % 15 == 0:  # Update roughly every 480ms (15 * 32ms)
+        update_live_state_tick(referee, comp_bridge.match_id, comp_bridge.blue_team_name, comp_bridge.yellow_team_name)
 
 # When end of match, pause simulator immediately
 supervisor.simulationSetMode(supervisor.SIMULATION_MODE_PAUSE)
@@ -134,5 +160,5 @@ for recorder in recorders:
         logging.info(f"Processing {recorder.output_suffix} video...")
         recorder.wait_processing()
 
-if automatic_mode:
-    supervisor.simulationQuit(0)
+# if automatic_mode:
+#     supervisor.simulationQuit(0)
